@@ -1,0 +1,23 @@
+# Local dependencies and builds
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+*.log
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Terraform local data and sensitive values
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+*.tfplan
+
+# OS metadata
+.DS_Store
+Thumbs.db

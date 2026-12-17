@@ -1,0 +1,84 @@
+* { box-sizing:border-box }
+body { margin:0; background:#f6f8fc; color:#18243a; font:15px/1.5 "Segoe UI",sans-serif }
+a { text-decoration:none; color:inherit }
+button { border:0; background:none; font:inherit; color:inherit; cursor:pointer }
+button,a,.brand,h2,header,.person,.icon,.tag { display:flex; align-items:center; gap:10px }
+svg { flex-shrink:0; stroke-width:1.8 }
+h1,h2,strong,.brand { font-weight:600; letter-spacing:-.025em }
+h1 { font-size:clamp(28px,3vw,38px); margin:6px 0 20px; line-height:1.2 }
+h2 { font-size:21px; margin:28px 0 14px }
+p,small,dt { color:#58667a; margin:2px 0; font-size:14px }
+.panel { border-radius:14px; background:white; border:1px solid #e1e6ef; box-shadow:0 2px 5px #1a386306; overflow:hidden }
+.brand { font-size:19px; position:relative; gap:13px }
+.mark { width:29px; height:29px; background:linear-gradient(135deg,#36cbff,#135dea 65%); border-radius:8px 2px; transform:skewY(-9deg); box-shadow:inset -9px -8px 0 #1547be88 }
+.button { background:#095fce; color:white; padding:10px 18px; border-radius:7px; font-weight:600; justify-content:center; width:fit-content }
+.button:hover { background:#074ba5 }
+.banner,.splash { background:linear-gradient(105deg,#e8f4ff,#d3e6ff); position:relative; overflow:hidden }
+.art { position:absolute; right:0; bottom:0; height:100%; width:52% }
+.login { display:grid; place-items:center; min-height:100dvh; padding:20px; background:radial-gradient(ellipse at top,#dceaff,transparent 72%) }
+.login section { max-width:450px; box-shadow:0 22px 65px #21478515 }
+.splash { padding:35px; height:152px }
+.splash .art { width:65% }
+.intro { padding:30px 36px 36px }
+.intro h1 { margin:0 0 10px; font-size:32px }
+.intro p { font-size:16px }
+.intro .button { width:100%; margin:28px 0 14px; padding:13px }
+.intro small { display:block; text-align:center; font-size:13px }
+.shell { display:grid; grid-template-columns:226px 1fr; grid-template-rows:68px 1fr; min-height:100dvh }
+header { grid-column:1/-1; padding:0 26px; gap:20px; background:white; border-bottom:1px solid #e2e7ef }
+.demo { margin-left:auto; background:#edf4ff; color:#205ab2; padding:4px 11px; border-radius:20px; font-size:13px }
+.person { font-size:14px; font-weight:600 }
+.person span { background:#dbe7ff; color:#174999; padding:8px; border-radius:50%; font-size:13px }
+header button { padding:9px; border-radius:7px }
+nav { padding:28px 15px; background:white; border-right:1px solid #e2e7ef }
+nav a { padding:11px 15px; gap:13px; color:#46546a; margin-bottom:4px; border-radius:8px }
+nav a:hover,header button:hover { background:#f1f5fb }
+nav a[aria-current] { background:#e8f2ff; color:#075fc8; font-weight:600 }
+h3 { margin:30px 15px 12px; text-transform:uppercase; font-size:11px; letter-spacing:.1em; color:#62718a }
+.content { padding:32px 4%; max-width:1260px; width:100%; margin:auto; align-self:start; margin-block:0 }
+.content>a { display:inline; color:#095fce }
+.content>h1 { margin:26px 0 6px }
+.banner { border-radius:16px }
+.copy { position:relative; padding:34px 4%; color:#102f63 }
+time { color:#375886; font-size:14px }
+.cards { display:grid; grid-template-columns:repeat(4,1fr); gap:16px }
+.card { display:block; position:relative; padding:20px }
+.card:hover { border-color:#86baff; box-shadow:0 4px 14px #17427912 }
+.icon { height:44px; width:44px; justify-content:center; border-radius:12px; margin-bottom:15px }
+.arrow { position:absolute; right:16px; top:31px; color:#68768e }
+.blue { color:#0863cc; background:#e5f2ff }
+.purple { color:#7342c5; background:#f1eaff }
+.green { color:#087158; background:#def7ee }
+.orange { color:#af4b11; background:#fff0df }
+.card strong { display:block; font-size:19px }
+article,dl div { display:flex; align-items:baseline; gap:20px; padding:17px 22px }
+article+article,dl div+div { border-top:1px solid #edf0f6 }
+.tag { font-size:12px; font-weight:600; padding:4px; min-width:70px; justify-content:center; border-radius:6px }
+dl { margin-top:24px }
+dt { width:30% }
+dd { margin:0; overflow-wrap:anywhere }
+@media(max-width:1050px) {
+  .cards { grid-template-columns:repeat(2,1fr) }
+  .art { width:43% }
+}
+@media(max-width:800px) {
+  .shell { display:block }
+  header { padding:14px 16px; gap:10px }
+  .person { display:none }
+  nav { padding:8px; display:flex; flex-wrap:wrap; justify-content:center }
+  nav a { margin:0; font-size:14px; padding:9px }
+  nav h3,nav svg { display:none }
+  .content { padding:18px 4% }
+}
+@media(max-width:540px) {
+  .brand { font-size:16px }
+  .demo { font-size:11px; padding:3px 7px }
+  .banner .art { height:55% }
+  .copy { padding:24px 16px }
+  .cards { gap:10px }
+  .card { padding:14px }
+  .arrow { top:26px }
+  article,dl div { flex-direction:column; gap:6px; padding:16px }
+  dt { width:auto }
+  .intro,.splash { padding:24px }
+}
