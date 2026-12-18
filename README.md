@@ -1,3 +1,6 @@
+
+<img width="562" height="530" alt="image" src="https://github.com/user-attachments/assets/fb25b7a7-1eef-4b90-bdc9-e5d60efc9b7d" />
+
 # Azure Enterprise IAM Lab
 
 A local employee portal built with React, TypeScript and Vite. All employee records, department details and announcements are fictional. No Azure account or cloud resources are needed.
