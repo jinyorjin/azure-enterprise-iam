@@ -9,24 +9,20 @@ h1 { font-size:clamp(28px,3vw,38px); margin:6px 0 20px; line-height:1.2 }
 h2 { font-size:21px; margin:28px 0 14px }
 p,small,dt { color:#58667a; margin:2px 0; font-size:14px }
 .panel { border-radius:14px; background:white; border:1px solid #e1e6ef; box-shadow:0 2px 5px #1a386306; overflow:hidden }
-.brand { font-size:19px; position:relative; gap:13px }
-.mark { width:29px; height:29px; background:linear-gradient(135deg,#36cbff,#135dea 65%); border-radius:8px 2px; transform:skewY(-9deg); box-shadow:inset -9px -8px 0 #1547be88 }
+.brand { margin-right:auto; font-size:19px; position:relative; gap:13px }
 .button { background:#095fce; color:white; padding:10px 18px; border-radius:7px; font-weight:600; justify-content:center; width:fit-content }
 .button:hover { background:#074ba5 }
-.banner,.splash { background:linear-gradient(105deg,#e8f4ff,#d3e6ff); position:relative; overflow:hidden }
+.banner { background:linear-gradient(105deg,#e8f4ff,#d3e6ff); position:relative; overflow:hidden }
 .art { position:absolute; right:0; bottom:0; height:100%; width:52% }
-.login { display:grid; place-items:center; min-height:100dvh; padding:20px; background:radial-gradient(ellipse at top,#dceaff,transparent 72%) }
-.login section { max-width:450px; box-shadow:0 22px 65px #21478515 }
-.splash { padding:35px; height:152px }
-.splash .art { width:65% }
-.intro { padding:30px 36px 36px }
-.intro h1 { margin:0 0 10px; font-size:32px }
-.intro p { font-size:16px }
-.intro .button { width:100%; margin:28px 0 14px; padding:13px }
-.intro small { display:block; text-align:center; font-size:13px }
-.shell { display:grid; grid-template-columns:226px 1fr; grid-template-rows:68px 1fr; min-height:100dvh }
+.login { display:grid; place-items:center; min-height:100dvh; padding:20px }
+.login section { width:min(100%,420px); padding:36px; box-shadow:0 4px 18px #1a386308 }
+.login .brand { padding-bottom:19px; border-bottom:1px solid #e2e7ef; font-size:16px }
+.intro h1 { margin:26px 0; font-size:28px }
+.intro .button { width:100%; padding:12px; background:#16569d; border-radius:4px; color:white; font-weight:600 }
+.intro .button:hover { background:#113e76 }
+.intro small { display:block; margin:14px 0 0; font-size:13px }
+.shell { display:grid; grid-template-columns:226px minmax(0,1fr); grid-template-rows:68px 1fr; min-height:100dvh }
 header { grid-column:1/-1; padding:0 26px; gap:20px; background:white; border-bottom:1px solid #e2e7ef }
-.demo { margin-left:auto; background:#edf4ff; color:#205ab2; padding:4px 11px; border-radius:20px; font-size:13px }
 .person { font-size:14px; font-weight:600 }
 .person span { background:#dbe7ff; color:#174999; padding:8px; border-radius:50%; font-size:13px }
 header button { padding:9px; border-radius:7px }
@@ -63,7 +59,7 @@ dd { margin:0; overflow-wrap:anywhere }
 }
 @media(max-width:800px) {
   .shell { display:block }
-  header { padding:14px 16px; gap:10px }
+  header { flex-wrap:wrap; padding:14px 16px; gap:10px }
   .person { display:none }
   nav { padding:8px; display:flex; flex-wrap:wrap; justify-content:center }
   nav a { margin:0; font-size:14px; padding:9px }
@@ -72,7 +68,6 @@ dd { margin:0; overflow-wrap:anywhere }
 }
 @media(max-width:540px) {
   .brand { font-size:16px }
-  .demo { font-size:11px; padding:3px 7px }
   .banner .art { height:55% }
   .copy { padding:24px 16px }
   .cards { gap:10px }
@@ -80,5 +75,6 @@ dd { margin:0; overflow-wrap:anywhere }
   .arrow { top:26px }
   article,dl div { flex-direction:column; gap:6px; padding:16px }
   dt { width:auto }
-  .intro,.splash { padding:24px }
 }
+a:focus-visible,button:focus-visible { outline:2px solid #175eb2; outline-offset:3px }
+.intro [role="alert"] { color:#97342c; margin-bottom:16px }

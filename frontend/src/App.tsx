@@ -1,38 +1,46 @@
+import type { AccountInfo } from '@azure/msal-browser'
 import { useEffect, useState } from 'react'
+
+import { BrowserRouter, Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { ArrowRight, ChevronRight, LayoutDashboard, LogOut, Monitor, ShieldCheck,
-  UserRound, UsersRound, Wallet, Megaphone, type LucideIcon } from 'lucide-react'
+  UserRound, UsersRound, Wallet, Megaphone } from 'lucide-react'
 
 const departments = {
   IT: {
-    icon: Monitor, color: 'blue', summary: 'Devices, software and support',
+    path: '/it', icon: Monitor, color: 'blue',
+    role: 'IT.Access',
+    summary: 'Devices, software and support',
     items: [['Assigned device', 'Surface Laptop 6'], ['Software', 'Microsoft 365'], ['Support', 'helpdesk@example.com']],
   },
   HR: {
-    icon: UsersRound, color: 'purple', summary: 'Leave, benefits and policies',
+    path: '/hr', icon: UsersRound, color: 'purple',
+    role: 'HR.Access',
+    summary: 'Leave, benefits and policies',
     items: [['Annual leave', '12 days available'], ['Next leave', 'None scheduled'], ['People team', 'hr@example.com']],
   },
   Finance: {
-    icon: Wallet, color: 'green', summary: 'Payroll and expenses',
+    path: '/finance', icon: Wallet, color: 'green',
+    role: 'Finance.Access',
+    summary: 'Payroll and expenses',
     items: [['Pay cycle', 'Monthly'], ['Pending expenses', '$0.00'], ['Payroll team', 'payroll@example.com']],
   },
   Admin: {
-    icon: ShieldCheck, color: 'orange', summary: 'Users, roles and access',
-    items: [['Demo role', 'Employee'], ['Access requests', 'No pending requests'], ['Directory', 'Disconnected']],
+    path: '/admin', icon: ShieldCheck, color: 'orange',
+    role: 'Portal.Admin',
+    summary: 'Users, roles and access',
+    items: [['Access requests', 'No pending requests']],
   },
 }
 type Department = keyof typeof departments
 const sections = Object.keys(departments) as Department[]
-const pages = ['Dashboard', 'Profile', ...sections]
-const profile = [['Full name', 'Alex Morgan'], ['Email', 'alex.morgan@example.com'],
-  ['Job title', 'Product designer'], ['Office', 'Sydney'], ['Employee ID', 'EMP-1042']]
 const news = [
   ['IT', 'New laptops are available', 'Contact the help desk to check your upgrade eligibility.'],
   ['HR', 'Annual leave planning', 'Share your preferred dates with your manager before the next planning meeting.'],
   ['Finance', 'Monthly expense reminder', 'Send receipts to Finance by the last business day of the month.'],
 ] as const
 
-function Brand() {
-  return <div className="brand"><span className="mark" aria-hidden="true" />Employee portal</div>
+export function Brand() {
+  return <div className="brand">Haru Technologies</div>
 }
 
 function Artwork() {
@@ -55,109 +63,115 @@ function Details({items}: {items: string[][]}) {
     <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
 }
 
-function Dashboard() {
+function allowedDepartments(roles: unknown) {
+  if (!Array.isArray(roles)) return []
+  return sections.filter(name => roles.includes(departments[name].role))
+}
+
+function Dashboard({ firstName, allowed }: { firstName: string, allowed: Department[] }) {
+  const announcements = news.filter(([name]) => allowed.includes(name))
   const [today] = useState(() => new Date().toLocaleDateString('en-AU', { dateStyle: 'full' }))
   return <>
     <section className="banner">
       <Artwork/>
       <div className="copy">
         <time>{today}</time>
-        <h1>Welcome back, Alex</h1>
-        <a className="button" href="#Profile">View profile <ArrowRight size={17}/></a>
+        <h1>Welcome back, {firstName}</h1>
+        <Link className="button" to="/profile">View profile <ArrowRight size={17}/></Link>
       </div>
     </section>
     <h2>Departments</h2>
-    <div className="cards">{sections.map(name => {
-      const {icon: Icon, color, summary} = departments[name]
-      return <a className="panel card" key={name} href={'#'+name}>
+    {!allowed.length && <p>No departments are assigned to your account.</p>}
+    <div className="cards">{allowed.map(name => {
+      const {icon: Icon, color, summary, path} = departments[name]
+      return <Link className="panel card" key={name} to={path}>
         <span className={'icon '+color}><Icon/></span><ChevronRight className="arrow" size={18}/>
         <strong>{name}</strong><small>{summary}</small>
-      </a>
+      </Link>
     })}</div>
     <h2><Megaphone size={21}/>Announcements</h2>
-    <div className="panel">{news.map(([name,title,body]) =>
+    {!announcements.length && <p>No announcements.</p>}
+    <div className="panel">{announcements.map(([name,title,body]) =>
       <article key={name}><span className={'tag '+departments[name].color}>{name}</span>
         <div><strong>{title}</strong><p>{body}</p></div></article>)}</div>
   </>
 }
 
-function currentPage() {
-  const hash = location.hash.slice(1)
-  return pages.includes(hash) ? hash : 'Dashboard'
+type PortalProps = {
+  user: Pick<AccountInfo, 'name' | 'username' | 'idTokenClaims'>
+  onSignOut: () => void
 }
 
-export default function App() {
-  const [active, setActive] = useState(() => {
-    try {
-      return sessionStorage.getItem('demo') === 'yes'
-    } catch {
-      return false
-    }
-  })
+export default function App(props: PortalProps) {
+  return <BrowserRouter><Portal {...props}/></BrowserRouter>
+}
 
-  function setDemoSession(signedIn: boolean) {
-    setActive(signedIn)
-    try {
-      if (signedIn) sessionStorage.setItem('demo', 'yes')
-      else sessionStorage.removeItem('demo')
-    } catch {
-      // Storage can be blocked or full. React state still works until reload.
-    }
-  }
-
-  const [page,setPage] = useState(currentPage)
+function Portal({ user, onSignOut }: PortalProps) {
+  const { pathname } = useLocation()
   useEffect(() => {
-    function navigate() {
-      setPage(currentPage())
-      window.scrollTo(0,0)
-    }
-    window.addEventListener('hashchange',navigate)
-    return () => window.removeEventListener('hashchange',navigate)
-  },[])
-  useEffect(() => {
-    document.title = (active ? page : 'Login') + ' | Employee portal'
-  },[active,page])
+    const heading = document.querySelector('main h1')?.textContent
+    document.title = (pathname === '/' ? 'Dashboard' : heading) + ' | Haru Technologies'
+    window.scrollTo(0, 0)
+  }, [pathname])
 
-  if (!active) return <main className="login">
-    <section className="panel">
-      <div className="splash"><Artwork/><Brand/></div>
-      <div className="intro">
-        <h1>Welcome</h1>
-        <p>Explore your employee dashboard, profile and department resources.</p>
-        <button className="button" onClick={() => {
-          setDemoSession(true)
-        }}>Continue as Alex Morgan <ArrowRight size={18}/></button>
-        <small>Local demo · No Microsoft account required</small>
-      </div>
-    </section>
-  </main>
+  const claims = user.idTokenClaims
+  const allowed = allowedDepartments(claims?.roles)
+  const email = typeof claims?.email === 'string' ? claims.email.trim() : ''
+  const fullName = user.name?.trim() || claims?.name?.trim() || email || user.username.trim() || 'Employee'
+  const parts = fullName.split(/\s+/)
+  const givenName = user.idTokenClaims?.given_name
+  const firstName = (typeof givenName === 'string' && givenName.trim()) || parts[0]
+  const initials = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+  const profile = [
+    ['Full name', fullName],
+    ['Email', email || 'Not provided by Microsoft'],
+    ['Username', user.username],
+    ['Company', 'Haru Technologies'],
+  ]
 
-  function link(name: string, Icon: LucideIcon) {
-    return <a key={name} href={'#'+name} aria-current={page === name ? 'page' : undefined}>
-      <Icon size={19}/>{name}</a>
-  }
-  const department = departments[page as Department]
   return <div className="shell">
-    <header><Brand/><span className="demo">Local demo</span>
-      <a className="person" href="#Profile"><span>AM</span>Alex Morgan</a>
-      <button title="Sign out" aria-label="Sign out" onClick={() => {
-        setDemoSession(false)
-        location.hash = 'Login'
-      }}><LogOut size={19}/></button>
+    <header><Brand/>
+      <Link className="person" to="/profile"><span>{initials}</span>{fullName}</Link>
+      <button onClick={onSignOut}><LogOut size={19}/>Sign out</button>
     </header>
     <nav>
-      {link('Dashboard',LayoutDashboard)}{link('Profile',UserRound)}
-      <h3>Departments</h3>
-      {sections.map(name => link(name,departments[name].icon))}
+      <NavLink end to="/"><LayoutDashboard size={19}/>Dashboard</NavLink>
+      <NavLink to="/profile" end><UserRound size={19}/>Profile</NavLink>
+      {allowed.length > 0 && <h3>Departments</h3>}
+      {allowed.map(name => {
+        const { icon: Icon, path } = departments[name]
+        return <NavLink key={name} end to={path}><Icon size={19}/>{name}</NavLink>
+      })}
     </nav>
-    <main className="content" key={page}>
-      {page === 'Dashboard' ? <Dashboard/> : <>
-        <a href="#Dashboard">Dashboard</a> / {page}
-        <h1>{page}</h1>
-        <p>{department?.summary ?? 'Your employee details'}</p>
-        {page === 'Admin' && <p>Read-only preview visible to all demo users.</p>}
-        <Details items={department?.items ?? profile}/>
-      </>}
+    <main className="content">
+      <Routes>
+        <Route path="/" element={<Dashboard firstName={firstName} allowed={allowed}/>}/>
+        <Route path="/profile" element={<>
+          <Link to="/">Dashboard</Link> / Profile
+          <h1>Profile</h1>
+          <p>Your employee details</p>
+          <Details items={profile}/>
+        </>}/>
+        {sections.map(name => {
+          const department = departments[name]
+          return <Route key={name} path={department.path} element={allowed.includes(name) ? <>
+            <Link to="/">Dashboard</Link> / {name}
+            <h1>{name}</h1>
+            <p>{department.summary}</p>
+            {name === 'Admin' && <p>Read-only preview.</p>}
+            <Details items={department.items}/>
+          </> : <>
+            <h1>403 Access Denied</h1>
+            <p>Your account does not have access to this department.</p>
+            <Link to="/">Return to dashboard</Link>
+          </>}/>
+        })}
+        <Route path="*" element={<>
+          <h1>404 Not Found</h1>
+          <p>This page does not exist.</p>
+          <Link to="/">Return to dashboard</Link>
+        </>}/>
+      </Routes>
     </main>
   </div>
 }
