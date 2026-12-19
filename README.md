@@ -121,6 +121,8 @@ Other department roles were tested using simulated identities. Full hosted authe
 - Security incident investigation and KQL
 - Microsoft Sentinel (SIEM)
 - HARU Raspberry Pi security dashboard
+<img width="558" height="505" alt="image" src="https://github.com/user-attachments/assets/17b3c120-416b-4273-a575-a756f13a08ce" />
+
 
 ## Author
 
