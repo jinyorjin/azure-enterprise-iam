@@ -84,7 +84,7 @@ resource github 'Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdent
   name: 'github-production'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:jinyorjin/azure-enterprise-iam:environment:production'
+    subject: 'repo:jinyorjin@163690685/azure-enterprise-iam@1500409280:environment:production'
     audiences: ['api://AzureADTokenExchange']
   }
 }
