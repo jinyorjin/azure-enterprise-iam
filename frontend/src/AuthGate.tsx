@@ -1,3 +1,4 @@
+import { ApiClient } from './ApiData'
 import { useEffect, useState, type ReactNode } from 'react'
 import type { AccountInfo, PublicClientApplication } from '@azure/msal-browser'
 import App, { Brand } from './App'
@@ -77,8 +78,8 @@ function MicrosoftLogin() {
   }
 
   if (status) return <Login><p role="status">{status}</p></Login>
-  if (account && !logoutFailed) {
-    return <App user={account} onSignOut={redirect}/>
+  if (client && account && !logoutFailed) {
+    return <ApiClient.Provider value={client}><App user={account} onSignOut={redirect}/></ApiClient.Provider>
   }
   return <Login>
     {error && <p role="alert">{error}</p>}

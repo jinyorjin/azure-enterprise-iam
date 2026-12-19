@@ -1,0 +1,121 @@
+name: Verify and deploy Haru
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy both services to the approved Azure environment
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        project: [frontend, backend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: haru-production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      API_APP: ${{ vars.AZURE_WEBAPP_NAME }}
+      PORTAL_APP: ${{ vars.AZURE_STATIC_APP_NAME }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 22
+      - name: Prepare API source for App Service build
+        shell: pwsh
+        run: ./scripts/prepare-api.ps1
+      - name: Install portal dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Sign in with GitHub OIDC
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Resolve Azure hostnames and build the portal
+        env:
+          VITE_ENTRA_CLIENT_ID: ${{ vars.PORTAL_CLIENT_ID }}
+          VITE_ENTRA_TENANT_ID: ${{ vars.ENTRA_TENANT_ID }}
+          API_CLIENT_ID: ${{ vars.API_CLIENT_ID }}
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          portal=$(az staticwebapp show -g "$RESOURCE_GROUP" -n "$PORTAL_APP" --query defaultHostname -o tsv)
+          api=$(az webapp show -g "$RESOURCE_GROUP" -n "$API_APP" --query defaultHostName -o tsv)
+          [[ "$portal" == *.azurestaticapps.net && "$api" == *.azurewebsites.net ]]
+          export VITE_ENTRA_REDIRECT_URI="https://$portal"
+          export VITE_API_ORIGIN="https://$api"
+          export VITE_API_SCOPE="api://$API_CLIENT_ID/access_as_user"
+          npm run build:azure
+          echo "API_ORIGIN=$VITE_API_ORIGIN" >> "$GITHUB_ENV"
+          echo "PORTAL_ORIGIN=$VITE_ENTRA_REDIRECT_URI" >> "$GITHUB_ENV"
+      - name: Deploy API package
+        run: |
+          az webapp deploy --resource-group "$RESOURCE_GROUP" --name "$API_APP" \
+            --src-path backend/dist/haru-api.zip --type zip --only-show-errors --output none
+      - name: Verify public health and anonymous protection
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 10 "$API_ORIGIN/api/health" | jq -e '.status == "ok"'
+          for endpoint in profile it hr finance admin; do
+            test "$(curl -sS -o /dev/null -w '%{http_code}' "$API_ORIGIN/api/$endpoint")" = 401
+          done
+      - name: Obtain the Static Web Apps deployment token at runtime
+        id: swa
+        run: |
+          set -euo pipefail
+          token=$(az staticwebapp secrets list -g "$RESOURCE_GROUP" -n "$PORTAL_APP" --query properties.apiKey -o tsv)
+          test -n "$token"
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Upload the prebuilt portal
+        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        with:
+          action: upload
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          app_location: frontend/dist
+          skip_app_build: true
+          skip_api_build: true
+          output_location: ''
+      - name: Verify HTTPS and direct routes
+        run: |
+          for route in / /profile /it /hr /finance /admin; do
+            curl -fsS --retry 6 --retry-all-errors --retry-delay 5 "$PORTAL_ORIGIN$route" | grep -q 'id="root"'
+          done

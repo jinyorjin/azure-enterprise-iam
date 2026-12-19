@@ -9,6 +9,7 @@ dist/
 .env
 .env.*
 !.env.example
+!.env.azure.example
 
 # Terraform local data and sensitive values
 .terraform/

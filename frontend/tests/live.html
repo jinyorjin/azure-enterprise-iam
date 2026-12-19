@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Local API verification</title>
+<h1>Local API verification</h1>
+<p id="status">Checking the current session…</p>
+<pre id="results"></pre>
+<a href="/">Return to portal</a>
+<script type="module">
+  import { startAuthentication, configurationError } from '/src/auth.ts'
+  const status = document.querySelector('#status')
+  const results = document.querySelector('#results')
+  async function run() {
+    if (!import.meta.env.DEV || location.origin !== 'http://localhost:5173' ||
+        import.meta.env.VITE_API_ORIGIN !== 'http://127.0.0.1:3001' || configurationError()) {
+      status.textContent = 'Local development configuration required'
+      return
+    }
+    const msal = await startAuthentication()
+    const account = msal.getActiveAccount()
+    if (!account) {
+      status.textContent = 'Signed out'
+      return
+    }
+    const result = await msal.acquireTokenSilent({account, scopes:[import.meta.env.VITE_API_SCOPE]})
+    if (!result.accessToken || result.account?.homeAccountId !== account.homeAccountId) throw Error()
+    const rows = []
+    for (const path of ['profile','it','hr','finance','admin']) {
+      const response = await fetch('http://127.0.0.1:3001/api/' + path, {
+        method: 'GET', cache: 'no-store', redirect: 'error', credentials: 'omit',
+        headers: { Authorization: 'Bearer ' + result.accessToken },
+      })
+      const body = await response.json()
+      const correct = response.status === 200
+        ? (path === 'profile' ? Array.isArray(body.announcements) : Array.isArray(body.items) && body.items.length > 0)
+        : response.status === 403 && body.error === 'Forbidden' && !body.items && !body.announcements
+      rows.push(path + ' ' + response.status + (correct ? '' : ' unexpected response'))
+    }
+    results.textContent = rows.join('\n')
+    status.textContent = 'Completed for ' + (account.name || 'current user')
+  }
+  run().catch(() => { status.textContent = 'Could not complete. Check sign-in and local services.' })
+</script>
+</html>

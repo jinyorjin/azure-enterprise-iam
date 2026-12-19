@@ -1,3 +1,4 @@
+import { ApiData, type Profile, type DepartmentData } from './ApiData'
 import type { AccountInfo } from '@azure/msal-browser'
 import { useEffect, useState } from 'react'
 
@@ -10,34 +11,25 @@ const departments = {
     path: '/it', icon: Monitor, color: 'blue',
     role: 'IT.Access',
     summary: 'Devices, software and support',
-    items: [['Assigned device', 'Surface Laptop 6'], ['Software', 'Microsoft 365'], ['Support', 'helpdesk@example.com']],
   },
   HR: {
     path: '/hr', icon: UsersRound, color: 'purple',
     role: 'HR.Access',
     summary: 'Leave, benefits and policies',
-    items: [['Annual leave', '12 days available'], ['Next leave', 'None scheduled'], ['People team', 'hr@example.com']],
   },
   Finance: {
     path: '/finance', icon: Wallet, color: 'green',
     role: 'Finance.Access',
     summary: 'Payroll and expenses',
-    items: [['Pay cycle', 'Monthly'], ['Pending expenses', '$0.00'], ['Payroll team', 'payroll@example.com']],
   },
   Admin: {
     path: '/admin', icon: ShieldCheck, color: 'orange',
     role: 'Portal.Admin',
     summary: 'Users, roles and access',
-    items: [['Access requests', 'No pending requests']],
   },
 }
 type Department = keyof typeof departments
 const sections = Object.keys(departments) as Department[]
-const news = [
-  ['IT', 'New laptops are available', 'Contact the help desk to check your upgrade eligibility.'],
-  ['HR', 'Annual leave planning', 'Share your preferred dates with your manager before the next planning meeting.'],
-  ['Finance', 'Monthly expense reminder', 'Send receipts to Finance by the last business day of the month.'],
-] as const
 
 export function Brand() {
   return <div className="brand">Haru Technologies</div>
@@ -69,7 +61,6 @@ function allowedDepartments(roles: unknown) {
 }
 
 function Dashboard({ firstName, allowed }: { firstName: string, allowed: Department[] }) {
-  const announcements = news.filter(([name]) => allowed.includes(name))
   const [today] = useState(() => new Date().toLocaleDateString('en-AU', { dateStyle: 'full' }))
   return <>
     <section className="banner">
@@ -90,10 +81,13 @@ function Dashboard({ firstName, allowed }: { firstName: string, allowed: Departm
       </Link>
     })}</div>
     <h2><Megaphone size={21}/>Announcements</h2>
-    {!announcements.length && <p>No announcements.</p>}
-    <div className="panel">{announcements.map(([name,title,body]) =>
-      <article key={name}><span className={'tag '+departments[name].color}>{name}</span>
-        <div><strong>{title}</strong><p>{body}</p></div></article>)}</div>
+    <ApiData<Profile> path="/profile">{profile => {
+      const announcements = profile.announcements.filter(([name]) => allowed.some(section => section === name))
+      if (!announcements.length) return <p>No announcements.</p>
+      return <div className="panel">{announcements.map(([name,title,body]) =>
+        <article key={name}><span className={'tag '+departments[name as Department].color}>{name}</span>
+          <div><strong>{title}</strong><p>{body}</p></div></article>)}</div>
+    }}</ApiData>
   </>
 }
 
@@ -122,12 +116,6 @@ function Portal({ user, onSignOut }: PortalProps) {
   const givenName = user.idTokenClaims?.given_name
   const firstName = (typeof givenName === 'string' && givenName.trim()) || parts[0]
   const initials = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
-  const profile = [
-    ['Full name', fullName],
-    ['Email', email || 'Not provided by Microsoft'],
-    ['Username', user.username],
-    ['Company', 'Haru Technologies'],
-  ]
 
   return <div className="shell">
     <header><Brand/>
@@ -150,7 +138,12 @@ function Portal({ user, onSignOut }: PortalProps) {
           <Link to="/">Dashboard</Link> / Profile
           <h1>Profile</h1>
           <p>Your employee details</p>
-          <Details items={profile}/>
+          <ApiData<Profile> path="/profile">{profile => <Details items={[
+            ['Full name', profile.name || fullName],
+            ['Email', profile.email || email || 'Not provided by Microsoft'],
+            ['Username', profile.username || user.username],
+            ['Company', 'Haru Technologies'],
+          ]}/>}</ApiData>
         </>}/>
         {sections.map(name => {
           const department = departments[name]
@@ -159,7 +152,9 @@ function Portal({ user, onSignOut }: PortalProps) {
             <h1>{name}</h1>
             <p>{department.summary}</p>
             {name === 'Admin' && <p>Read-only preview.</p>}
-            <Details items={department.items}/>
+            <ApiData<DepartmentData> key={department.path} path={department.path}>
+              {data => <Details items={data.items}/>}
+            </ApiData>
           </> : <>
             <h1>403 Access Denied</h1>
             <p>Your account does not have access to this department.</p>

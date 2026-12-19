@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "lint": "oxlint --react-plugin --deny-warnings src tests vite.config.ts",
-    "test": "vitest run --environment jsdom"
+    "test": "vitest run --environment jsdom",
+    "typecheck": "tsc --noEmit",
+    "build:azure": "tsc --noEmit && vite build --mode azure"
   },
   "dependencies": {
     "@azure/msal-browser": "^5.31.2",
