@@ -83,7 +83,8 @@ During deployment, I resolved two Azure configuration issues:
 
 I corrected the federated identity configuration and updated the Static Web Apps setting using Azure CLI. The following deployment completed successfully.
 
-![Azure CLI Configuration](docs/screenshots/azure-config-fix.png)
+<img width="592" height="278" alt="Screenshot 2026-12-19 114603" src="https://github.com/user-attachments/assets/f619e52a-5d02-494e-b461-dbd1ca87810c" />
+
 
 ## Testing
 
