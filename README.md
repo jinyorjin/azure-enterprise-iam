@@ -242,3 +242,21 @@ I isolated the VM in Defender. Edge could no longer open `https://example.com`, 
 After I released the VM from isolation, the same page loaded again.
 
 ![Example Domain loaded over HTTPS after release](docs/screenshots/haru-edr-restored.png)
+
+## Microsoft Sentinel (SIEM)
+
+I set up `law-haru-sentinel-lab` in Australia Southeast and connected Azure Activity Logs. In Defender XDR, I used alerts and incidents only. I left raw endpoint events and Entra ID logs off.
+
+![Defender confirming the SIEM and XDR connection](docs/screenshots/haru-sentinel-portal.jpg)
+
+I built a workbook to track Azure activity, alerts and incidents. My rule checks for changes to monitoring solutions and workbooks in the lab resource group every five minutes.
+
+![Haru workbook showing 13 Azure operations and one low-severity alert](docs/screenshots/haru-sentinel-workbook.jpg)
+
+The rule caught my own Sentinel setup. I traced Sentinel incident 1 (Defender incident 2) to a successful `Microsoft.OperationsManagement/solutions/write` event at 08:06:07 UTC on 20 December 2026. The workbook shows Sydney local time.
+
+![Sentinel incident 1 in the workbook, Haru lab - Monitoring configuration changed](docs/screenshots/haru-sentinel-incident.jpg)
+
+I checked `_IsBillable` in KQL. All 13 Azure Activity records, one alert and one incident were non-billable.
+
+Azure confirmed the [free trial](https://learn.microsoft.com/en-us/azure/sentinel/billing) ends on 20 January 2027 at 23:59:59 UTC. To avoid charges after the trial, I’ll keep paid data sources off and check for billable records. My A$1 monthly budget sends email alerts at A$0.01 and A$1. It doesn’t stop spending.
