@@ -78,3 +78,10 @@ dd { margin:0; overflow-wrap:anywhere }
 }
 a:focus-visible,button:focus-visible { outline:2px solid #175eb2; outline-offset:3px }
 .intro [role="alert"] { color:#97342c; margin-bottom:16px }
+
+.intro .demo-link { margin-top:12px; background:white; color:#16569d; border:1px solid #b7cde6 }
+.intro .demo-link:hover { background:#eef6ff }
+.intro small { text-align:center }
+.demo-note { color:#174999; margin-bottom:16px; font-weight:600; font-size:14px }
+.exit-demo { padding:9px; color:#095fce }
+.exit-demo:hover { text-decoration:underline }

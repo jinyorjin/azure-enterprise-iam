@@ -2,7 +2,7 @@
 
 I built an employee portal for a fictional company called Haru Technologies. I wanted to see what happens when someone tries to open a restricted page and how I could investigate a security alert.
 
-[Live Portal](https://mango-hill-0f25e0d00.3.azurestaticapps.net) · [GitHub Actions](https://github.com/jinyorjin/azure-enterprise-iam/actions) · [Technical notes](docs/technical-notes.md)
+[Public Demo](https://mango-hill-0f25e0d00.3.azurestaticapps.net/demo) · [Live Portal](https://mango-hill-0f25e0d00.3.azurestaticapps.net) · [GitHub Actions](https://github.com/jinyorjin/azure-enterprise-iam/actions) · [Technical notes](docs/technical-notes.md)
 
 ## Identity & Access Management
 
@@ -46,9 +46,9 @@ I built an employee portal for a fictional company called Haru Technologies. I w
 
 ## Lab Status
 
-- **62 automated tests passed** across the frontend (35) and backend (27).
+- **73 automated tests passed** across the frontend (46) and backend (27).
 - My Entra test account could access IT and Admin locally. I simulated the other roles.
-- The deployed portal requires an assigned account. Full hosted sign-in testing is pending.
+- The public demo uses fictional data and makes no API calls. The employee portal still requires an assigned account. Full hosted sign-in testing is pending.
 - Intune enrollment remains unverified.
 
 ## Tools

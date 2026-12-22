@@ -28,7 +28,7 @@ const departments = {
     summary: 'Users, roles and access',
   },
 }
-type Department = keyof typeof departments
+export type Department = keyof typeof departments
 const sections = Object.keys(departments) as Department[]
 
 export function Brand() {
@@ -60,7 +60,7 @@ function allowedDepartments(roles: unknown) {
   return sections.filter(name => roles.includes(departments[name].role))
 }
 
-function Dashboard({ firstName, allowed }: { firstName: string, allowed: Department[] }) {
+function Dashboard({ firstName, allowed, sample }: { firstName: string, allowed: Department[], sample?: Profile }) {
   const [today] = useState(() => new Date().toLocaleDateString('en-AU', { dateStyle: 'full' }))
   return <>
     <section className="banner">
@@ -81,14 +81,17 @@ function Dashboard({ firstName, allowed }: { firstName: string, allowed: Departm
       </Link>
     })}</div>
     <h2><Megaphone size={21}/>Announcements</h2>
-    <ApiData<Profile> path="/profile">{profile => {
-      const announcements = profile.announcements.filter(([name]) => allowed.some(section => section === name))
-      if (!announcements.length) return <p>No announcements.</p>
-      return <div className="panel">{announcements.map(([name,title,body]) =>
-        <article key={name}><span className={'tag '+departments[name as Department].color}>{name}</span>
-          <div><strong>{title}</strong><p>{body}</p></div></article>)}</div>
-    }}</ApiData>
+    {sample ? <Announcements profile={sample} allowed={allowed}/> :
+      <ApiData<Profile> path="/profile">{profile => <Announcements profile={profile} allowed={allowed}/>}</ApiData>}
   </>
+}
+
+function Announcements({ profile, allowed }: { profile: Profile, allowed: Department[] }) {
+  const announcements = profile.announcements.filter(([name]) => allowed.some(section => section === name))
+  if (!announcements.length) return <p>No announcements.</p>
+  return <div className="panel">{announcements.map(([name,title,body]) =>
+    <article key={name}><span className={'tag '+departments[name as Department].color}>{name}</span>
+      <div><strong>{title}</strong><p>{body}</p></div></article>)}</div>
 }
 
 type PortalProps = {
@@ -100,7 +103,16 @@ export default function App(props: PortalProps) {
   return <BrowserRouter><Portal {...props}/></BrowserRouter>
 }
 
-function Portal({ user, onSignOut }: PortalProps) {
+export type DemoData = {
+  profile: Required<Profile>
+  departments: Record<Department, DepartmentData>
+}
+
+export function DemoPortal({ sample }: { sample: DemoData }) {
+  return <BrowserRouter basename="/demo"><Portal sample={sample}/></BrowserRouter>
+}
+
+function Portal(props: PortalProps | { sample: DemoData }) {
   const { pathname } = useLocation()
   useEffect(() => {
     const heading = document.querySelector('main h1')?.textContent
@@ -108,19 +120,22 @@ function Portal({ user, onSignOut }: PortalProps) {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  const claims = user.idTokenClaims
-  const allowed = allowedDepartments(claims?.roles)
+  const sample = 'sample' in props ? props.sample : undefined
+  const user = 'user' in props ? props.user : props.sample.profile
+  const claims = 'user' in props ? props.user.idTokenClaims : undefined
+  const allowed = sample ? sections : allowedDepartments(claims?.roles)
   const email = typeof claims?.email === 'string' ? claims.email.trim() : ''
   const fullName = user.name?.trim() || claims?.name?.trim() || email || user.username.trim() || 'Employee'
   const parts = fullName.split(/\s+/)
-  const givenName = user.idTokenClaims?.given_name
+  const givenName = claims?.given_name
   const firstName = (typeof givenName === 'string' && givenName.trim()) || parts[0]
   const initials = (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 
   return <div className="shell">
     <header><Brand/>
       <Link className="person" to="/profile"><span>{initials}</span>{fullName}</Link>
-      <button onClick={onSignOut}><LogOut size={19}/>Sign out</button>
+      {'sample' in props ? <a className="exit-demo" href="/"><LogOut size={19}/>Exit demo</a>
+        : <button onClick={props.onSignOut}><LogOut size={19}/>Sign out</button>}
     </header>
     <nav>
       <NavLink end to="/"><LayoutDashboard size={19}/>Dashboard</NavLink>
@@ -132,18 +147,22 @@ function Portal({ user, onSignOut }: PortalProps) {
       })}
     </nav>
     <main className="content">
+      {sample && <div className="demo-note">Public demo - Sample data only</div>}
       <Routes>
-        <Route path="/" element={<Dashboard firstName={firstName} allowed={allowed}/>}/>
+        <Route path="/" element={<Dashboard firstName={firstName} allowed={allowed} sample={sample?.profile}/>}/>
         <Route path="/profile" element={<>
           <Link to="/">Dashboard</Link> / Profile
           <h1>Profile</h1>
           <p>Your employee details</p>
-          <ApiData<Profile> path="/profile">{profile => <Details items={[
+          {sample ? <Details items={[
+            ['Full name', sample.profile.name], ['Email', sample.profile.email],
+            ['Username', sample.profile.username], ['Company', 'Haru Technologies'],
+          ]}/> : <ApiData<Profile> path="/profile">{profile => <Details items={[
             ['Full name', profile.name || fullName],
             ['Email', profile.email || email || 'Not provided by Microsoft'],
             ['Username', profile.username || user.username],
             ['Company', 'Haru Technologies'],
-          ]}/>}</ApiData>
+          ]}/>}</ApiData>}
         </>}/>
         {sections.map(name => {
           const department = departments[name]
@@ -152,9 +171,10 @@ function Portal({ user, onSignOut }: PortalProps) {
             <h1>{name}</h1>
             <p>{department.summary}</p>
             {name === 'Admin' && <p>Read-only preview.</p>}
+            {sample ? <Details items={sample.departments[name].items}/> :
             <ApiData<DepartmentData> key={department.path} path={department.path}>
               {data => <Details items={data.items}/>}
-            </ApiData>
+            </ApiData>}
           </> : <>
             <h1>403 Access Denied</h1>
             <p>Your account does not have access to this department.</p>

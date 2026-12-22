@@ -256,3 +256,41 @@ it('offers an explicit Microsoft redirect when silent acquisition requires inter
   expect(client.acquireTokenRedirect).toHaveBeenCalledWith(expect.objectContaining({ state: '/it' }))
   expect(fetch).not.toHaveBeenCalled()
 })
+
+describe('public sample portal', () => {
+  it.each([
+    ['/demo', 'Welcome back, Jamie'],
+    ['/demo/profile', 'Full name'],
+    ['/demo/it', 'Haru Laptop 042'],
+    ['/demo/hr', 'Graduate analyst'],
+    ['/demo/finance', 'Airport transfer'],
+    ['/demo/admin', '3 of 4'],
+    ['/demo/unknown', '404 Not Found'],
+  ])('isolates %s from Microsoft and the API', async (path, text) => {
+    history.replaceState(null, '', path)
+    client.getActiveAccount.mockReturnValue(identity(['Portal.Admin']))
+    const { default: Entry } = await import('../src/Entry')
+    render(<Entry/>)
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByText('Exit demo').getAttribute('href')).toBe('/')
+    expect(screen.getByText(/Sample data only/)).toBeTruthy()
+    expect(screen.queryByText('Test User')).toBeNull()
+    for (const link of screen.getByRole('navigation').querySelectorAll('a')) {
+      expect(link.pathname).toMatch(/^\/demo(\/|$)/)
+    }
+    expect(client.initialize).not.toHaveBeenCalled()
+    expect(client.getActiveAccount).not.toHaveBeenCalled()
+    expect(client.acquireTokenSilent).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it.each(['/admin?demo=true', '/hr', '/demo-admin', '/profile#demo'])('keeps %s protected', async path => {
+    history.replaceState(null, '', path)
+    const { default: Entry } = await import('../src/Entry')
+    render(<Entry/>)
+    expect(await screen.findByText('Sign in with Microsoft')).toBeTruthy()
+    expect(screen.getByText('Explore the demo').getAttribute('href')).toBe('/demo')
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+})

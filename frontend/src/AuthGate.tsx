@@ -86,10 +86,16 @@ function MicrosoftLogin() {
     {client
       ? <button className="button" onClick={redirect}>{logoutFailed ? 'Retry sign-out' : 'Sign in with Microsoft'}</button>
       : <button className="button" onClick={() => location.replace(location.origin)}>Try again</button>}
+    {!logoutFailed && <DemoLink/>}
   </Login>
+}
+
+function DemoLink() {
+  return <><a className="button demo-link" href="/demo">Explore the demo</a>
+    <small>Sample data only. No sign-in required.</small></>
 }
 
 export default function AuthGate() {
   const error = configurationError()
-  return error ? <Login><p role="alert">{error}</p></Login> : <MicrosoftLogin/>
+  return error ? <Login><p role="alert">{error}</p><DemoLink/></Login> : <MicrosoftLogin/>
 }

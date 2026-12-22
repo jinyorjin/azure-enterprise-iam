@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client'
-import AuthGate from './AuthGate'
+import Entry from './Entry'
 import './style.css'
 
-createRoot(document.getElementById('root')!).render(<AuthGate />)
+createRoot(document.getElementById('root')!).render(<Entry />)
